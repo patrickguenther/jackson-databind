@@ -2,13 +2,14 @@ package tools.jackson.databind;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import tools.jackson.core.type.TypeReference;
 
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static tools.jackson.databind.testutil.DatabindTestUtil.newJsonMapper;
 
 public class PolymorphicTypesTest {
@@ -79,6 +80,30 @@ public class PolymorphicTypesTest {
     public void shouldDeserializePolymorphicType(Scenario<?> scenario) {
         final Object deserialized = MAPPER.readValue(scenario.json(), scenario.typeRef());
         assertEquals(scenario.object(), deserialized);
+    }
+
+    @Test
+    public void shouldDeserializeImplTypeFromJsonWithoutTypeIdUsingTypeRef() {
+        Exception ex = null;
+        try {
+            MAPPER.readValue("{\"b\":1}", new TypeReference<ImplB>() {});
+        } catch (Exception e) {
+            ex = e;
+        }
+        assertNotNull(ex, "Expected exception to be caught.");
+        assertTrue(ex.getMessage().contains("missing type id property 'type'"), "Should not succeed without type id.");
+    }
+
+    @Test
+    public void shouldDeserializeImplTypeFromJsonWithoutTypeIdUsingClass() {
+        Exception ex = null;
+        try {
+            MAPPER.readValue("{\"b\":1}", ImplB.class);
+        } catch (Exception e) {
+            ex = e;
+        }
+        assertNotNull(ex, "Expected exception to be caught.");
+        assertTrue(ex.getMessage().contains("missing type id property 'type'"), "Should not succeed without type id.");
     }
 
     public record Scenario<T>(String description, TypeReference<T> typeRef, T object, String json) {
